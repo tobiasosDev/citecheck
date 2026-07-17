@@ -1,11 +1,21 @@
 .gitignore
-  ai_agent 6
+  s_e6decd44838371::t_5a4e23203ba147 6
 docs/superpowers/specs/2026-06-04-document-upload-design.md
-  ai_agent 1-295
+  s_e6decd44838371::t_5ca5be05fac446 1-295
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.5.2",
+  "git_ai_version": "1.6.14",
   "base_commit_sha": "8253ff3be013a46db7dc93fe4cf81e5f27497dc4",
-  "prompts": {}
+  "prompts": {},
+  "sessions": {
+    "s_e6decd44838371": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fec64bcb-6419-43a4-9a9f-2d3b982ddc4b",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "Tobias Lüscher <17859972+tobiasosDev@users.noreply.github.com>"
+    }
+  }
 }
