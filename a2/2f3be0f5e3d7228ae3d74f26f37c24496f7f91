@@ -1,0 +1,41 @@
+src/document.ts
+  s_4751f4f0e6d3ec::t_46a51b1f6b14a2 112-116
+  s_4751f4f0e6d3ec::t_740eccf08ee028 5
+src/quick-check.ts
+  s_4751f4f0e6d3ec::t_9b3408cfcc7820 199
+  s_4751f4f0e6d3ec::t_50974da03b1329 210-235,247-248
+test/http-retry.test.ts
+  s_4751f4f0e6d3ec::t_bcca57496d156f 1,3-76,88-106
+  s_4751f4f0e6d3ec::t_6adaad595830f7 2
+  s_4751f4f0e6d3ec::t_e96cd6b327db2a 77-87
+test/salvage.test.ts
+  s_4751f4f0e6d3ec::t_f1e7c86763e8b6 1-75
+src/http.ts
+  s_4751f4f0e6d3ec::t_3d021c60fceb0e 49-94,101-104,108,111,116-120
+test/openalex.test.ts
+  s_4751f4f0e6d3ec::t_8e559193a41b72 1-26
+CHANGELOG.md
+  s_4751f4f0e6d3ec::t_4e57250636ea21 7-20
+package.json
+  s_4751f4f0e6d3ec::t_8380adf8601768 3
+src/openalex.ts
+  s_4751f4f0e6d3ec::t_b6167e0fd150aa 12-14,16,42
+src/references/match.ts
+  s_4751f4f0e6d3ec::t_5609ad7a817e1b 258
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "a22f3be0f5e3d7228ae3d74f26f37c24496f7f91",
+  "prompts": {},
+  "sessions": {
+    "s_4751f4f0e6d3ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7573664-1f2f-42aa-96aa-eede666e8444",
+        "model": "claude-fable-5"
+      },
+      "human_author": "Tobias Lüscher <17859972+tobiasosDev@users.noreply.github.com>"
+    }
+  }
+}
