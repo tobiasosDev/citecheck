@@ -196,7 +196,7 @@ async function checkSingle(item: CslItemData): Promise<CitationCheckResult> {
   if (oaWork) {
     result.openalexMatch = {
       citedByCount: oaWork.cited_by_count,
-      isOa: oaWork.is_oa,
+      isOa: oaWork.open_access?.is_oa ?? oaWork.is_oa,
       journalName: oaWork.primary_location?.source?.display_name,
     };
     if (oaWork.primary_location?.source?.is_in_doaj === true) {
@@ -205,6 +205,32 @@ async function checkSingle(item: CslItemData): Promise<CitationCheckResult> {
   }
 
   return result;
+}
+
+/**
+ * Give refs that died on transient network failures (check_failed) ONE more
+ * chance after the parallel burst has drained. Sequential (concurrency 1) so it
+ * cannot re-create the burst that killed them, and bounded by a wall-clock
+ * budget so a hard API outage cannot stall a scan for minutes. Mutates
+ * `results` in place.
+ */
+export async function salvageCheckFailed<T>(
+  results: CitationCheckResult[],
+  inputs: T[],
+  recheck: (input: T) => Promise<CitationCheckResult>,
+): Promise<void> {
+  const failed = results
+    .map((r, i) => (r.status === "check_failed" ? i : -1))
+    .filter((i) => i >= 0);
+  if (failed.length === 0) return;
+  // Let any active rate-limit window pass before the first re-attempt.
+  await new Promise((r) => setTimeout(r, 1000));
+  const deadline = Date.now() + 60_000;
+  for (const i of failed) {
+    if (Date.now() > deadline) return;
+    const retry = await recheck(inputs[i]!);
+    if (retry.status !== "check_failed") results[i] = retry;
+  }
 }
 
 /** Check every reference against Crossref, OpenAlex and DOAJ. No API key needed. */
@@ -217,6 +243,8 @@ export async function quickCheck(items: CslItemData[]): Promise<QuickCheckResult
     const batchResults = await Promise.all(batch.map(checkSingle));
     results.push(...batchResults);
   }
+
+  await salvageCheckFailed(results, items, checkSingle);
 
   return { citations: results, checkedAt: new Date().toISOString() };
 }

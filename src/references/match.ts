@@ -255,7 +255,7 @@ export async function checkFreeTextRef(raw: string): Promise<CitationCheckResult
     if (oa) {
       result.openalexMatch = {
         citedByCount: oa.cited_by_count,
-        isOa: oa.is_oa,
+        isOa: oa.open_access?.is_oa ?? oa.is_oa,
         journalName: oa.primary_location?.source?.display_name,
       };
       if (oa.primary_location?.source?.is_in_doaj === true) {
