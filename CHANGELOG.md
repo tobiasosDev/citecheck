@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-07-21
+
+- **429 resilience:** `fetchRetry` now honors the server's `Retry-After` header on
+  HTTP 429 and shares the wait across all requests to the same host (with jitter),
+  so a parallel batch no longer retries straight back into the same rate-limit
+  window. Previously a burst against Crossref's anonymous pool could fail an
+  entire scan's worth of references as `check_failed`.
+- **Salvage sweep:** after the parallel check loop, references that ended
+  `check_failed` on transient network failures are re-checked once, sequentially,
+  under a 60s wall-clock budget (`quickCheck` and `checkDocument`).
+- **Fix OpenAlex enrichment:** the `/works` lookup selected the invalid field
+  `is_oa` (valid field is `open_access`), so OpenAlex answered HTTP 400 and
+  every citation silently lost its citation-count / open-access enrichment.
+
 ## [1.3.0] - 2026-06-09
 
 - **MCP server (`citecheck-mcp`):** verify references from an AI agent via three tools —

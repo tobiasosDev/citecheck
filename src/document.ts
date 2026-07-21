@@ -2,6 +2,7 @@ import { extractDocumentText, formatOf } from "./ingest/index.js";
 import { locateBibliography } from "./references/locate-section.js";
 import { segmentReferences } from "./references/segment.js";
 import { checkFreeTextRef } from "./references/match.js";
+import { salvageCheckFailed } from "./quick-check.js";
 import type { QuickCheckResult, CitationCheckResult } from "./quick-check.js";
 
 export interface DocumentExtraction {
@@ -107,6 +108,11 @@ export async function checkDocument(
     const batch = refs.slice(i, i + batchSize);
     citations.push(...(await Promise.all(batch.map(checkFreeTextRef))));
   }
+
+  // Transient Crossref failures (429 bursts, timeouts) land as check_failed;
+  // re-run those sequentially once the burst has drained instead of showing
+  // the user "could not check" for refs that would resolve seconds later.
+  await salvageCheckFailed(citations, refs, checkFreeTextRef);
 
   return {
     extraction: {
