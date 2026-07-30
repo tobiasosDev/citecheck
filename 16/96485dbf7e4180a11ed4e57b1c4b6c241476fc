@@ -1,0 +1,31 @@
+CHANGELOG.md
+  s_2d157587720f16::t_eef964476da527 36-45,50-66
+bench/run.ts
+  s_2d157587720f16::t_9d0371bd574176 120-123,130-133
+  s_2d157587720f16::t_fdc91912b40065 17,27-69,72,78,87-89
+test/match-score.test.ts
+  s_2d157587720f16::t_67efb0b27acad8 350-401
+  s_2d157587720f16::t_014a58eef0dc89 116-133
+src/match-score.ts
+  s_2d157587720f16::t_b1f97976d08532 154-160,162-169
+src/quick-check.ts
+  s_2d157587720f16::t_d38cda5094d725 150-156,166-171,173-175
+bench/probe-ground-truth.ts
+  s_2d157587720f16::t_3708518497c248 2,4-11,15,17,19-28,31,33,36-37,39,43-47,49,52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.17",
+  "base_commit_sha": "1696485dbf7e4180a11ed4e57b1c4b6c241476fc",
+  "prompts": {},
+  "sessions": {
+    "s_2d157587720f16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3811fdbf-44cd-4d26-95c9-179e300598c5",
+        "model": "claude-opus-5"
+      },
+      "human_author": "Tobias Lüscher <17859972+tobiasosDev@users.noreply.github.com>"
+    }
+  }
+}
