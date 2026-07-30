@@ -1,0 +1,45 @@
+bench/probe-ground-truth.ts
+  s_2d157587720f16::t_2db5e234ab699a 1-69
+test/match-score.test.ts
+  s_2d157587720f16::t_7d24085d9b2b85 51-53
+  s_2d157587720f16::t_8be7ea3e9668ca 211-241,245-251
+  s_2d157587720f16::t_84305ca1301e2f 1-50,54-210,273-335
+  s_2d157587720f16::t_1adfdafa11cb58 242-244,252-272
+bench/run.ts
+  s_2d157587720f16::t_132b4dcc09ae66 1-125
+src/quick-check.ts
+  s_2d157587720f16::t_856d4ec6ec5fd0 5
+  s_2d157587720f16::t_ad19212f8477c4 190-193,196-201
+  s_2d157587720f16::t_424e223298d3a2 100-164
+  s_2d157587720f16::t_8c532987e8f17e 216-236,241-243,251-253,255-263
+  s_2d157587720f16::t_a48adbeedc43ca 272-285
+src/crossref.ts
+  s_2d157587720f16::t_6c09f53bb2c90c 24-25
+  s_2d157587720f16::t_2db285f958ab80 91-94
+bench/cases.ts
+  s_2d157587720f16::t_e4c5dd5fe62ec1 1-189
+src/match-score.ts
+  s_2d157587720f16::t_4b1cbedf319c10 252-268
+  s_2d157587720f16::t_8f8dcadb2139f8 279-284,288-290
+  s_2d157587720f16::t_40d17c4959d323 1-251,269-278,285-287,291-296
+CHANGELOG.md
+  s_2d157587720f16::t_0a3a8d5f6287a4 7-45
+package.json
+  s_2d157587720f16::t_81d856a9940fa7 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.17",
+  "base_commit_sha": "2a42aae30fe2fec2c18813492253a3d0c1f76c09",
+  "prompts": {},
+  "sessions": {
+    "s_2d157587720f16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3811fdbf-44cd-4d26-95c9-179e300598c5",
+        "model": "claude-opus-5"
+      },
+      "human_author": "Tobias Lüscher <17859972+tobiasosDev@users.noreply.github.com>"
+    }
+  }
+}
