@@ -21,6 +21,8 @@ export interface CrossrefWork {
   author?: CrossrefAuthor[];
   "container-title"?: string[];
   published?: { "date-parts"?: number[][] };
+  /** Some records (older deposits, book chapters) carry only `issued`. */
+  issued?: { "date-parts"?: number[][] };
   type?: string;
   ISSN?: string[];
   "is-referenced-by-count"?: number;
@@ -86,7 +88,10 @@ export async function searchByBibliographic(reference: string, rows = 5): Promis
 }
 
 export function extractYear(work: CrossrefWork): number | undefined {
-  return work.published?.["date-parts"]?.[0]?.[0];
+  // `published` is the canonical field, but a noticeable share of book chapters
+  // and older deposits only fill `issued`. Falling back keeps the year signal
+  // available instead of silently treating it as unknown.
+  return work.published?.["date-parts"]?.[0]?.[0] ?? work.issued?.["date-parts"]?.[0]?.[0];
 }
 
 export function isRetracted(work: CrossrefWork): boolean {
