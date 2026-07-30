@@ -113,6 +113,24 @@ describe("authorAgreement", () => {
     expect(a.signal).toBe("agree");
   });
 
+  it("lets each record name satisfy at most one cited author", () => {
+    // Without consuming matched names, both "Alon" and "Toder" would match the
+    // single record name "Toder Alon" and score a perfect overlap off one real
+    // shared author.
+    const a = authorAgreement([{ family: "Alon" }, { family: "Toder" }], [{ family: "Toder Alon" }]);
+    expect(a.overlap).toBe(0.5);
+  });
+
+  it("claims exact matches before containment matches", () => {
+    // "Alon" must not be consumed by the compound name, leaving the exact
+    // "Toder Alon" citation with nothing to match.
+    const a = authorAgreement(
+      [{ family: "Toder Alon" }, { family: "Alon" }],
+      [{ family: "Toder Alon" }, { family: "Alon" }],
+    );
+    expect(a.overlap).toBe(1);
+  });
+
   it("tolerates one mangled name in a three-author citation", () => {
     // Real telemetry: "Watson, D., Anna, L., & Tellegen, A." for Watson/Clark/Tellegen.
     const a = authorAgreement(
@@ -327,6 +345,58 @@ describe("pickBestCandidate", () => {
     const best = pickBestCandidate(item, normalizeTitle((item as any).title), 1986, candidates);
     expect(best?.work.DOI).toBe("10.1007/978-1-4612-4964-1");
     expect(classifyCandidate(best!.assessment).verdict).toBe("verified");
+  });
+
+  it("skips a higher-scoring candidate that would be rejected", () => {
+    // The derivative scores higher on title alone but shares no author, so it is
+    // rejected. Ranking on raw score would return it, the caller would classify
+    // it as `rejected`, and the real record one position below would never be
+    // seen — reporting `not_found` for a reference Crossref actually has.
+    const candidates: CrossrefWork[] = [
+      {
+        DOI: "10.9999/derivative",
+        title: ["A Companion Dataset to Introductory Econometrics: A Modern Approach"],
+        author: [{ family: "Shea" }],
+        published: { "date-parts": [[2016]] },
+      },
+      {
+        DOI: "10.1111/real",
+        title: ["Introductory Econometrics"],
+        author: [{ family: "Wooldridge" }],
+        published: { "date-parts": [[2016]] },
+      },
+    ];
+    const item = {
+      id: "w",
+      title: "Introductory Econometrics: A Modern Approach",
+      author: [{ family: "Wooldridge" }],
+      issued: { "date-parts": [[2016]] },
+    } as never;
+    const best = pickBestCandidate(item, normalizeTitle((item as any).title), 2016, candidates);
+    expect(best?.work.DOI).toBe("10.1111/real");
+    expect(classifyCandidate(best!.assessment).verdict).not.toBe("rejected");
+  });
+
+  it("still returns the best rejected candidate when every candidate is rejected", () => {
+    // The caller reports `not_found` either way, but it gets to see what Crossref
+    // offered instead of a bare null.
+    const candidates: CrossrefWork[] = [
+      {
+        DOI: "10.1007/sheep",
+        title: ["Die Grundsätze der Schafzüchtung"],
+        author: [{ family: "Janke" }],
+        published: { "date-parts": [[1867]] },
+      },
+    ];
+    const item = {
+      id: "h",
+      title: "Grundsätze der Humankapitaltheorie",
+      author: [{ family: "Hiller" }],
+      issued: { "date-parts": [[2006]] },
+    } as never;
+    const best = pickBestCandidate(item, normalizeTitle((item as any).title), 2006, candidates);
+    expect(best?.work.DOI).toBe("10.1007/sheep");
+    expect(classifyCandidate(best!.assessment).verdict).toBe("rejected");
   });
 
   it("returns null for an empty candidate list", () => {

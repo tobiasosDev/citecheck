@@ -33,15 +33,37 @@ unrelated Crossref record to a reference.
   when both author lists are populated and share nobody, or when nothing but the
   title supports it. Callers can then fall back to an ISBN/library lookup for
   books instead of being handed a stranger's dataset.
+- **Rank viable candidates ahead of rejected ones.** Selection considers whether a
+  candidate would survive classification before comparing scores. Ranking on raw
+  score alone let a candidate that was going to be rejected anyway outrank a
+  lower-scoring one that would have verified — and since only the winner is
+  classified, the reference came back `not_found` with a usable record sitting one
+  position below it.
+- **Each record author satisfies at most one cited author.** Whole-word
+  containment without consuming matched names let a single compound record name
+  ("Toder Alon") match several cited names ("Alon", "Toder") and score a perfect
+  author overlap off one genuinely shared author.
 - **`extractYear` falls back to `issued`** when `published` is absent, which is
   common on book chapters and older deposits.
 
 Measured on a 20-case benchmark built from real quick-check telemetry, with
-ground-truth DOIs established from Crossref (`bench/`): correct identifications
-6 → 18, wrong records attached 10 → 0, fabricated controls correctly rejected
-1/3 → 3/3. Two residual cases remain, both "book or grey literature with no
-Crossref record, same author and year as a different work"; they are reported as
-`partial_match` with an explicit title-mismatch warning rather than silently.
+ground-truth DOIs established from Crossref (`bench/`, and the v1.3.1 baseline
+frozen in `bench/run.ts` rather than imported, so it cannot drift with the
+implementation it is compared against):
+
+| variant | correct | wrong record attached | false confirm | missed |
+| --- | --- | --- | --- | --- |
+| 1.3.1 | 6 | 10 | 3 | 1 |
+| 1.4.0 | 17 | 0 | 3 | 0 |
+
+The three residual false confirms are one class: a book or piece of grey
+literature with no Crossref record of its own, where a *different* work shares the
+cited author's surname and year. That is the same signal shape as the correct
+`hiller` and `gurr` matches (right author, right year, citation's title wrong), so
+rejecting it would lose those; separating them needs venue, page or author-initial
+evidence the citations do not reliably carry. They are reported as `partial_match`
+with an explicit title-mismatch warning, never as `verified`, and
+`test/match-score.test.ts` documents the tradeoff rather than hiding it.
 
 ## [1.3.1] - 2026-07-21
 

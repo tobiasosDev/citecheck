@@ -147,7 +147,13 @@ export function pickBestCandidate(
   srcYear: number | undefined,
   candidates: crossref.CrossrefWork[],
 ): ScoredCandidate | null {
-  let best: ScoredCandidate | null = null;
+  // Viability first, score second. Ranking on raw score alone lets a candidate
+  // that will be rejected anyway (an exact-title derivative with different
+  // authors, say) outrank a lower-scoring candidate that would have verified —
+  // and since only the winner is classified, the reference would come back
+  // `not_found` while a usable record sat one position below it.
+  let bestViable: ScoredCandidate | null = null;
+  let bestRejected: ScoredCandidate | null = null;
   for (const work of candidates) {
     const assessment = assessCandidate({
       srcTitleNormalized,
@@ -157,9 +163,16 @@ export function pickBestCandidate(
       srcYear,
       candYear: crossref.extractYear(work),
     });
-    if (!best || assessment.score > best.assessment.score) best = { work, assessment };
+    const scored: ScoredCandidate = { work, assessment };
+    if (classifyCandidate(assessment).verdict === "rejected") {
+      if (!bestRejected || assessment.score > bestRejected.assessment.score) bestRejected = scored;
+      continue;
+    }
+    if (!bestViable || assessment.score > bestViable.assessment.score) bestViable = scored;
   }
-  return best;
+  // No viable candidate: hand back the best rejected one so the caller still
+  // reports `not_found` through the same path (and can log what it saw).
+  return bestViable ?? bestRejected;
 }
 
 async function checkSingle(item: CslItemData): Promise<CitationCheckResult> {

@@ -151,8 +151,22 @@ export function authorAgreement(
   if (src.length === 0 || cand.length === 0) {
     return { comparable: false, overlap: 0, signal: "unknown" };
   }
+  // Each candidate name may satisfy at most ONE cited author. Without consuming
+  // them, a single compound record name inflates the overlap: citing
+  // ["Alon", "Toder"] against a record listing ["Toder Alon"] would match twice
+  // and score a perfect 1.0 off one actual shared author. Exact matches are
+  // claimed first so a containment match cannot steal a name an exact match
+  // needs.
+  const unclaimed = [...cand];
   let matches = 0;
-  for (const name of src) if (cand.some((c) => namesMatch(name, c))) matches++;
+  for (const name of src) {
+    const exact = unclaimed.indexOf(name);
+    const idx = exact >= 0 ? exact : unclaimed.findIndex((c) => namesMatch(name, c));
+    if (idx >= 0) {
+      matches++;
+      unclaimed.splice(idx, 1);
+    }
+  }
   const overlap = matches / Math.max(src.length, cand.length);
   const signal: Signal =
     overlap >= AUTHOR_AGREE_THRESHOLD ? "agree" : overlap === 0 ? "disagree" : "unknown";

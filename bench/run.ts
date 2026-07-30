@@ -14,7 +14,7 @@
  *      bun bench/run.ts new        (one variant)
  */
 import * as crossref from "../src/crossref.js";
-import { normalizeTitle, jaccardSimilarity, authorOverlapScore, quickCheck } from "../src/quick-check.js";
+import { quickCheck } from "../src/quick-check.js";
 import { cases, type BenchCase } from "./cases.js";
 import type { CslItemData } from "../src/types.js";
 
@@ -24,15 +24,58 @@ interface Outcome {
   matchedTitle?: string;
 }
 
+// ---------------------------------------------------------------------------
+// v1.3.1 baseline, frozen.
+//
+// These are verbatim copies of the v1.3.1 helpers, NOT imports from `../src`.
+// Importing the live implementation would let later refactors silently redefine
+// what "old" means, and this comparison is quoted in the changelog — the baseline
+// has to stay the shipped behaviour it claims to be.
+// ---------------------------------------------------------------------------
+
+function v131NormalizeTitle(t: string | undefined): string {
+  if (!t) return "";
+  return t
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^\p{L}\p{N}\p{M}\s]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function v131Jaccard(a: string, b: string): number {
+  const setA = new Set(a.split(" ").filter(Boolean));
+  const setB = new Set(b.split(" ").filter(Boolean));
+  if (setA.size === 0 && setB.size === 0) return 1;
+  if (setA.size === 0 || setB.size === 0) return 0;
+  let intersection = 0;
+  for (const w of setA) if (setB.has(w)) intersection++;
+  return intersection / (setA.size + setB.size - intersection);
+}
+
+function v131AuthorOverlap(
+  sourceAuthors: { family?: string }[] | undefined,
+  crossrefAuthors: { family?: string }[] | undefined,
+): number {
+  const src = (sourceAuthors ?? []).map((a) => (a.family ?? "").toLowerCase()).filter(Boolean);
+  const cr = (crossrefAuthors ?? []).map((a) => (a.family ?? "").toLowerCase()).filter(Boolean);
+  if (src.length === 0 && cr.length === 0) return 1;
+  if (src.length === 0 || cr.length === 0) return 0;
+  let matches = 0;
+  for (const name of src) if (cr.includes(name)) matches++;
+  return matches / Math.max(src.length, cr.length);
+}
+
 /** Faithful reimplementation of the v1.3.1 candidate selection and verdict. */
 async function oldVariant(item: CslItemData): Promise<Outcome> {
-  const srcTitle = normalizeTitle(item.title);
+  const srcTitle = v131NormalizeTitle(item.title);
   const srcYear = (item.issued?.["date-parts"]?.[0]?.[0] as number | undefined) ?? undefined;
   const candidates = await crossref.searchByTitle(item.title!, 3);
   let crWork: crossref.CrossrefWork | null = null;
   let bestSim = 0;
   for (const c of candidates) {
-    const sim = jaccardSimilarity(srcTitle, normalizeTitle(c.title?.[0]));
+    const sim = v131Jaccard(srcTitle, v131NormalizeTitle(c.title?.[0]));
     if (sim > bestSim) {
       bestSim = sim;
       crWork = c;
@@ -41,8 +84,9 @@ async function oldVariant(item: CslItemData): Promise<Outcome> {
   if (bestSim < 0.3) crWork = null;
   if (!crWork) return { status: "not_found" };
 
-  const titleSim = jaccardSimilarity(srcTitle, normalizeTitle(crWork.title?.[0]));
-  const authOverlap = authorOverlapScore(item.author, crWork.author);
+  const titleSim = v131Jaccard(srcTitle, v131NormalizeTitle(crWork.title?.[0]));
+  const authOverlap = v131AuthorOverlap(item.author, crWork.author);
+  // v1.3.1 read `published` only — no `issued` fallback.
   const crYear = crWork.published?.["date-parts"]?.[0]?.[0];
   const yearMatch = srcYear != null && crYear != null ? srcYear === crYear : true;
   const status =
@@ -73,14 +117,20 @@ function grade(c: BenchCase, o: Outcome): Grade {
   const attached = Boolean(o.doi);
   const confirmed = o.status === "verified" || o.status === "partial_match";
   if (c.expectedDoi === null) {
-    if (!attached) return "correct";
+    // Attaching nothing is only correct if the STATUS is also acceptable. A
+    // crashed run (`error:…`) attaches no DOI either, and grading that as a
+    // correct rejection would flatter whichever variant fails hardest.
+    if (!attached) return c.acceptable.includes(o.status) ? "correct" : "missed";
     return confirmed ? "false-confirm" : "wrong-record";
   }
   const want = c.expectedDoi.map((d) => d.toLowerCase());
   if (attached && want.includes(o.doi!.toLowerCase())) {
     return c.acceptable.includes(o.status) ? "correct" : "wrong-record";
   }
-  if (attached) return confirmed ? "wrong-record" : "missed";
+  // A wrong record is a wrong record regardless of the verdict attached to it:
+  // `suspicious` on someone else's paper still puts that paper on the user's
+  // screen. Grading it as `missed` understated the shipped failure.
+  if (attached) return "wrong-record";
   return "missed";
 }
 
