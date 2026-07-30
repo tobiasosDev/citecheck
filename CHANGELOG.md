@@ -4,6 +4,45 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-07-30
+
+Fixes the fuzzy (no-DOI) match path, which could confidently attach a completely
+unrelated Crossref record to a reference.
+
+- **Query Crossref with the whole citation, not just its title.** The candidate
+  search now sends title + authors + year + venue via `searchByBibliographic`
+  (8 rows, previously title-only via `searchByTitle`, 3 rows). Crossref's own
+  relevance ranking is good but was being starved of metadata: a title-only query
+  for `"Grundsätze der Humankapitaltheorie"` does not return Hiller's actual 2006
+  article in its top results, while the full query returns it at rank 1.
+- **Rank candidates on title, authors and year together** (new `match-score.ts`),
+  instead of maximising title Jaccard alone. Title alone cannot identify a work:
+  the old ranking answered `Grundsätze der Humankapitaltheorie` (Hiller, 2006)
+  with `Die Grundsätze der Schafzüchtung` (Janke, 1867) as a `partial_match`,
+  because the German function words "grundsätze"/"der" carried the similarity.
+- **Discount function words** in title comparison, and recognise one-sided
+  containment so Crossref's shortened book titles ("Human Capital" for Becker's
+  full title) match — gated on at least two shared identifying tokens.
+- **Match family names on whole-word containment**, so a record listing
+  "Toder Alon" matches a citation saying "Alon".
+- **Treat a small year gap as noise, a large one as evidence.** Editions and
+  reissues (±2 years, or a missing year) no longer block confirmation; a
+  century-sized gap now counts against a candidate.
+- **Refuse to attach a record that contradicts the citation.** A candidate is
+  dropped — the reference reports `not_found` — when it disagrees on two axes,
+  when both author lists are populated and share nobody, or when nothing but the
+  title supports it. Callers can then fall back to an ISBN/library lookup for
+  books instead of being handed a stranger's dataset.
+- **`extractYear` falls back to `issued`** when `published` is absent, which is
+  common on book chapters and older deposits.
+
+Measured on a 20-case benchmark built from real quick-check telemetry, with
+ground-truth DOIs established from Crossref (`bench/`): correct identifications
+6 → 18, wrong records attached 10 → 0, fabricated controls correctly rejected
+1/3 → 3/3. Two residual cases remain, both "book or grey literature with no
+Crossref record, same author and year as a different work"; they are reported as
+`partial_match` with an explicit title-mismatch warning rather than silently.
+
 ## [1.3.1] - 2026-07-21
 
 - **429 resilience:** `fetchRetry` now honors the server's `Retry-After` header on
